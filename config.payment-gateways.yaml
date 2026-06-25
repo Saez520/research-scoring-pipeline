@@ -1,0 +1,153 @@
+# =====================================================================
+# Config de dominio para el motor Día — Evaluación de pasarelas de pago LATAM
+#
+# El motor (dia.md) es ciego al dominio. Todo lo específico vive aquí.
+# Para reapuntar a otro dominio: copia este archivo, cámbialo, y córrelo con
+#   run <ruta-de-este-config>
+# o renómbralo a ./config.yaml para que sea el default.
+#
+# Fuentes y roster verificados a junio 2026 vía búsqueda web.
+# =====================================================================
+
+dominio:
+  nombre: "Pasarelas de pago LATAM"
+  descripcion: >
+    Evaluar pasarelas / proveedores de pago que operen en Latinoamérica
+    (foco Colombia) para un caso de uso de cobros online: cobertura de países y
+    métodos locales, precio/condiciones, integración y soporte.
+
+entidad_termino: "pasarela"   # cómo nombrar a lo evaluado en logs y output
+
+# Caso de uso contra el que se puntúa. Ajústalo a la necesidad real antes de correr.
+caso_de_uso:
+  paises_objetivo: ["Colombia", "México", "Chile", "Perú", "Argentina"]
+  metodos_requeridos: ["tarjetas", "PSE/transferencia local", "wallets locales"]
+  modelo: "cobros online B2C + suscripciones recurrentes"
+  prioridad: ["cobertura local", "precio", "integración", "soporte"]
+
+# ---------------------------------------------------------------------
+# PASO 1 — Queries base (ferris-search las expande/combina)
+# ---------------------------------------------------------------------
+query_templates:
+  - "mejores pasarelas de pago Colombia 2026"
+  - "payment gateway LATAM comparison fees 2026"
+  - "Wompi vs PayU vs Stripe Colombia"
+  - "dLocal vs EBANX cross-border LATAM"
+  - "pasarela de pago PSE Colombia integración API"
+  - "payment gateway suscripciones recurrentes LATAM"
+  - "Stripe LATAM pricing settlement países soportados"
+  - "Kushki Conekta Clip cobertura métodos de pago"
+  - "payment gateway sandbox docs API REST LATAM"
+  - "site:g2.com payment gateways"
+  - "site:capterra.com payment processing"
+  - "Mercado Pago checkout API fees Colombia"
+  - "PlacetoPay Flow Culqi comparación"
+  - "payment gateway PCI DSS settlement T+ LATAM"
+  - "pasarela de pago sin lock-in fees transparentes Colombia"
+
+# ---------------------------------------------------------------------
+# PASO 2 — Fuentes multi-tier (investigadas y reales a jun-2026)
+# ---------------------------------------------------------------------
+fuentes:
+  - tier: 1
+    nombre: "Sitios oficiales (pricing + docs)"
+    ejemplos: ["stripe.com", "wompi.co", "dlocal.com", "ebanx.com", "payu.com",
+               "mercadopago.com", "kushki.com", "conekta.com", "placetopay.com"]
+  - tier: 2
+    nombre: "Agregadores de reseñas"
+    ejemplos: ["g2.com/categories/payment-gateways", "capterra.com", "trustradius.com"]
+    nota: >
+      G2 adquirió Capterra, GetApp y Software Advice en Q1 2026: mismo dueño y
+      catálogo de reseñas compartido. Trátalos como UNA señal triangulada, no
+      como fuentes independientes.
+  - tier: 3
+    nombre: "Comparativas / guías editoriales"
+    ejemplos: ["technologyadvice.com", "gocardless.com", "elogic.co", "muralpay.com",
+               "inai.io", "rebill.com"]
+  - tier: 4
+    nombre: "Fuentes dev"
+    ejemplos: ["docs oficiales de cada proveedor", "status pages", "github.com (orgs/SDKs)",
+               "stackoverflow.com"]
+  - tier: 5
+    nombre: "Comunidad"
+    ejemplos: ["reddit.com (r/ecommerce, r/stripe, r/colombia)", "news.ycombinator.com"]
+  - tier: 6
+    nombre: "Prensa fintech / investigación de mercado LATAM"
+    ejemplos: ["contxto.com", "iupana.com", "latamlist.com"]
+  - tier: 7
+    nombre: "Reguladores / verificación de licencia (opcional)"
+    ejemplos: ["entidades vigiladas y licencias de pago por país"]
+    nota: "Solo para verificar que la pasarela esté autorizada en el país objetivo."
+
+# ---------------------------------------------------------------------
+# PASO 3 — Atributos a extraer por entidad (claves del objeto "atributos")
+# ---------------------------------------------------------------------
+atributos_extraccion:
+  - paises_cobertura   # lista de países LATAM soportados
+  - metodos_pago       # tarjetas, PSE, OXXO, wallets, transferencias...
+  - fees               # % + fijo por transacción; "no publicado" si no está
+  - settlement         # plazo de liquidación (ej. "T+2"); "no encontrado" si no está
+  - lock_in            # ¿exige contrato/permanencia? "sí"/"no"/"no encontrado"
+  - integracion        # API REST / SDKs / plugins; sandbox sí/no
+  - docs_publicas      # ¿docs de API públicas accesibles? "sí"/"no"
+  - soporte            # canales (chat/email/tel), idioma, SLA si está
+  - confiabilidad      # status page / uptime declarado si está
+  - tamano             # startup / scaleup / enterprise (estimado)
+
+limite_deep_research: 30
+
+criterio_activa: >
+  Producto vigente: URL accesible, sin aviso de "deprecated"/"sunset"/"discontinued",
+  y con operación activa en al menos un país de caso_de_uso.paises_objetivo.
+
+# ---------------------------------------------------------------------
+# PASO 4 — Rúbrica de scoring (0–10). Binaria/contable donde se pueda → determinista.
+# ---------------------------------------------------------------------
+rubrica:
+  - dimension: "Cobertura y métodos (máx 4)"
+    max: 4
+    reglas:
+      - "+1 por cada país de caso_de_uso.paises_objetivo soportado, hasta 2 pts"
+      - "+1 si soporta TODOS los caso_de_uso.metodos_requeridos"
+      - "+1 si soporta pagos recurrentes / suscripciones"
+  - dimension: "Precio y condiciones (máx 3)"
+    max: 3
+    reglas:
+      - "+1 si los fees son públicos (transparencia)"
+      - "+1 si NO exige lock-in / permanencia"
+      - "+1 si settlement <= T+3"
+  - dimension: "Integración / DX (máx 2)"
+    max: 2
+    reglas:
+      - "+1 si tiene API REST con SDKs o plugins"
+      - "+1 si ofrece sandbox + docs públicas"
+  - dimension: "Soporte y confiabilidad (máx 1)"
+    max: 1
+    reglas:
+      - "+1 si tiene soporte en español Y (status page público O SLA declarado)"
+
+umbral_minimo: 5
+
+# ---------------------------------------------------------------------
+# Exclusiones automáticas
+# ---------------------------------------------------------------------
+exclusiones:
+  descartar_si:
+    - "deprecated / sunset / end of life / discontinued"
+    - "no opera en ninguno de caso_de_uso.paises_objetivo"
+    - "sin documentación pública de API"      # integración es requisito del caso
+    - "solo procesamiento offline/POS, sin gateway online"
+  no_excluir_solo_anotar:
+    - "fees no públicos -> NO excluir; anotar fees: 'no publicado'"
+    - "soporte solo en inglés -> NO excluir; anotar en soporte"
+
+# ---------------------------------------------------------------------
+# PASO 5 — Output
+# ---------------------------------------------------------------------
+output_file: "pasarelas_output.json"
+
+categorias:            # enum para el campo "categoria" del output
+  - "cross_border"     # dLocal, EBANX...
+  - "local_gateway"    # Wompi, PlacetoPay, Flow, Culqi...
+  - "global_dev_first" # Stripe, Adyen...
+  - "marketplace_wallet" # Mercado Pago...
